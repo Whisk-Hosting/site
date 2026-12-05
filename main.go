@@ -1,7 +1,7 @@
 // The website's server: one Go process in front of everything the site is. What it does with
-// each request is decided by Decide (route.go), a pure function; this file carries it out. Pages
-// are drawn from the theme (theme/, render.go) with content read from the content engine
-// (content.go); files come from public/. `server migrate` makes the table form posts are kept in.
+// each request is decided by Decide (route.go), a function; this file carries it out. Pages are
+// drawn from the theme (theme/, render.go) with content read from the content engine (content.go);
+// files come from public/. `server migrate` makes the table form posts are kept in.
 package main
 
 import (

@@ -1,5 +1,5 @@
-// What the website's server does with each request, decided by one pure function (Decide) from
-// the request alone. The shell in main.go carries the decision out. Table-tested (route_test.go).
+// What the website's server does with each request, decided by one function (Decide) from the
+// request alone. The shell in main.go carries the decision out. Table-tested (route_test.go).
 package main
 
 import (
