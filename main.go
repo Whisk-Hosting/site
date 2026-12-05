@@ -1,7 +1,3 @@
-// The website's server: one Go process in front of everything the site is. What it does with
-// each request is decided by Decide (route.go), a function; this file carries it out. Pages are
-// drawn from the theme (theme/, render.go) with content read from the content engine (content.go);
-// files come from public/. `server migrate` makes the table form posts are kept in.
 package main
 
 import (
@@ -21,14 +17,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// Config is what the server reads from its environment and its folder, once, at start.
 type Config struct {
-	Port    string
-	Root    string
-	Name    string
-	Content string // the content engine's address
-	CMSPort string // the loopback port of the content engine the server starts, when it starts one
-	// Whisk's content engine answers the site: drafts are read through the site's own address.
+	Port         string
+	Root         string
+	Name         string
+	Content      string
+	CMSPort      string
 	DraftsAtSite bool
 	Develop      bool
 }
@@ -47,15 +41,13 @@ func configFrom(getenv func(string) string, args []string) Config {
 	}
 }
 
-// server is the shell's state: set at start, read by every request, never changed.
 type server struct {
-	cfg     Config
-	site    Site
-	theme   func() (Theme, error)
-	content Content
-	db      *pgxpool.Pool
-	editor  http.Handler
-	// engineHere: the server started the content engine, so it is ready once the engine answers.
+	cfg        Config
+	site       Site
+	theme      func() (Theme, error)
+	content    Content
+	db         *pgxpool.Pool
+	editor     http.Handler
 	engineHere bool
 	robots     string
 }
@@ -101,7 +93,6 @@ func run() error {
 			Public:    at("public"),
 			Has:       isFile,
 		},
-		// In development the theme is read again on each page, so an edit shows on reload.
 		theme:      pick(cfg.Develop, func() (Theme, error) { return LoadTheme(os.DirFS(at("theme")), "site.css", nil) }, func() (Theme, error) { return theme, nil }),
 		content:    NewHTTPContent(cfg.Content, cfg.DraftsAtSite, key),
 		editor:     editorProxy(cfg.Content, key),
@@ -140,13 +131,12 @@ func isFile(f string) bool {
 	return err == nil && st.Mode().IsRegular()
 }
 
-// requestOf is what Decide reads of r.
 func requestOf(r *http.Request) Request {
 	h := make(map[string]string, len(r.Header))
 	for k, v := range r.Header {
 		h[strings.ToLower(k)] = strings.Join(v, ",")
 	}
-	h["host"] = r.Host // Go keeps it out of the headers; a draft is read at the site's own address
+	h["host"] = r.Host
 	return Request{Method: r.Method, Path: r.URL.Path, Query: r.URL.RawQuery, Headers: h}
 }
 
@@ -185,8 +175,6 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// origin is the address the browser used. Only Whisk's edge reaches the app, and only for the
-// app's own names, so Host and X-Forwarded-Proto are trusted.
 func origin(r *http.Request) string {
 	proto := r.Header.Get("x-forwarded-proto")
 	return pick(proto == "", "http", proto) + "://" + r.Host
@@ -223,8 +211,6 @@ func (s *server) ready(w http.ResponseWriter, r *http.Request) {
 	_, _ = io.WriteString(w, `{"ok":true}`)
 }
 
-// form keeps a form's entry in form_entries (migrate), then goes back to the page it came
-// from. The edge's challenge (whisk.yaml) keeps robots out.
 func (s *server) form(w http.ResponseWriter, r *http.Request, name string) {
 	body, err := io.ReadAll(io.LimitReader(r.Body, 64<<10+1))
 	switch {
@@ -299,9 +285,6 @@ func (s *server) sitemap(w http.ResponseWriter, r *http.Request, req Request) {
 	_, _ = io.WriteString(w, SitemapXML(origin(r), mapOf(pages, func(p ContentPage) SitemapEntry { return SitemapEntry{Path: p.Path, Updated: p.UpdatedAt} })))
 }
 
-// page draws the page at the request's address. A page asked for without, or with, its last
-// slash goes to the address it has. Pages are drawn fresh for the team, who may be previewing; the
-// edge keeps everyone else's a few minutes.
 func (s *server) page(w http.ResponseWriter, r *http.Request, req Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		w.Header().Set("allow", "GET, HEAD")
@@ -345,8 +328,6 @@ func (s *server) page(w http.ResponseWriter, r *http.Request, req Request) {
 	}
 }
 
-// oneMoment is the page shown when a page fails. It uses no theme or menus, which may be what
-// failed, and tries again by itself.
 func (s *server) oneMoment(w http.ResponseWriter, err error) {
 	slog.Error("page failed", "error", err.Error())
 	w.Header().Set("content-type", "text/html; charset=utf-8")
@@ -358,8 +339,6 @@ func (s *server) oneMoment(w http.ResponseWriter, err error) {
 
 const oneMomentPage = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="15"><title>One moment</title><style>body{font:16px/1.5 system-ui,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh;padding:16px;text-align:center}</style></head><body><main><h1>One moment</h1><p>This page tries again by itself.</p><p><a href="/">Home</a></p></main></body></html>`
 
-// withHealth is the server's handler with the platform's health check routed by name, as the
-// manifest's health.path says; the handler answers everything else.
 func withHealth(h http.Handler, ready http.HandlerFunc) *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health/ready", ready)
@@ -367,7 +346,6 @@ func withHealth(h http.Handler, ready http.HandlerFunc) *http.ServeMux {
 	return mux
 }
 
-// formEntries is the table a form's entries are kept in, which the editor's Enquiries reads.
 const formEntries = `create table if not exists form_entries (
   id bigint generated always as identity primary key,
   form text not null,
@@ -376,9 +354,6 @@ const formEntries = `create table if not exists form_entries (
   created_at timestamptz not null default now()
 )`
 
-// migrate makes the table form posts are kept in (the migrate step in whisk.yaml), with the
-// direct database connection, before traffic moves to the new version. Safe on every deploy. The
-// editor's own tables are the content engine's, which makes and moves them itself.
 func migrate(ctx context.Context, url string) error {
 	if url == "" {
 		return errors.New("DATABASE_URL is not set: run the migrate step with whisk dev or whisk deploy, which set it")

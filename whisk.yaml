@@ -1,15 +1,10 @@
 whisk: 1
 name: whisk-site
 
-# Every page is public. The business's team edits the site at /app through their Whisk sign-in
-# (the editor checks it on each request). The website's forms (/forms/*) pass the edge's challenge
-# first, so robots cannot fill them.
 routes:
   public: ["/**"]
   challenge: ["/forms/*"]
 
-# The business's own admin, which the Whisk bar links for its team: the editor, and the editor
-# opened at the page being looked at (main.go).
 admin:
   path: /app
   edit: "/cms/edit?path={path}"
@@ -18,26 +13,15 @@ health:
   path: /health/ready
   timeout: 60
 
-# The site editor (/cms) and its API (/cms/api, in Payload's shape) are Whisk's content engine,
-# which keeps the pages, menus and pictures in this app's database. On Whisk's machines it answers
-# them itself; elsewhere the server starts it beside the pages (editor.go). content/ is the
-# starting content and content/blocks/ the site's own blocks.
 content: payload
 
 database: app
-# The table form posts are kept in (main.go); the engine makes its own.
 migrate: "./server migrate"
 
 storage: true
 
 env:
-  # The port of this machine the content engine the server starts answers on, inside the app
-  # only (editor.go).
   CMS_PORT: "9100"
-  # Where the pages read content when another engine answers it; empty, and with no
-  # WHISK_CONTENT_URL from Whisk, the server starts the engine beside it on CMS_PORT (editor.go).
   CMS_URL: ""
-  # The editor is part of a website, not a shop: it offers no product pages or products block.
   CMS_SHOP: "0"
-  # The business's time zone for the times the editor shows, such as enquiries.
   SITE_TIME_ZONE: "UTC"

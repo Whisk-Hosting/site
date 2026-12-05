@@ -37,7 +37,6 @@ func render(t *testing.T, v View) string {
 	return string(b)
 }
 
-// Every block the theme draws, with what the editor gives for it.
 func TestBlocks(t *testing.T) {
 	p := pageFrom(t, `{"id":1,"path":"/","title":"Home","layout":[
 		{"blockType":"hero","heading":"Fresh coffee","text":"Roasted daily","link":{"label":"Visit","url":"/visit"},"image":{"url":"/.whisk/img/3","alt":"Beans","width":1600,"height":900}},
@@ -129,7 +128,6 @@ func TestPictures(t *testing.T) {
 	}
 }
 
-// The blocks every site has since sites had their own, each drawn from the fields the editor keeps.
 func TestNewerBlocks(t *testing.T) {
 	p := pageFrom(t, `{"id":1,"path":"/","title":"Home","layout":[
 		{"blockType":"banner","heading":"Our services","text":"On site, every week","image":{"url":"/.whisk/img/5","alt":"Workshop"}},

@@ -81,8 +81,6 @@ func TestAddresses(t *testing.T) {
 	}
 }
 
-// An engine answering in Payload's shape: published content is kept, drafts are asked each time
-// with who is asking, and a kept answer stands in while the engine cannot answer.
 func TestHTTPContent(t *testing.T) {
 	var calls, down atomic.Int32
 	var lastRoles atomic.Value

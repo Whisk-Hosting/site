@@ -1,10 +1,3 @@
-// The website's build and laptop steps, in Node so they run the same in PowerShell, Command
-// Prompt and a Unix shell.
-//   node scripts/site.mjs build   the server (Go, main.go)
-//   node scripts/site.mjs files   the site's files made small beside them (scripts/optimise.mjs),
-//                                 which the image does; on a laptop the server sends them as they are
-//   node scripts/site.mjs dev     the server reading the theme again on each page, with Whisk's
-//                                 content engine beside it (whisk dev downloads it)
 import { spawnSync } from "node:child_process"
 import path from "node:path"
 
